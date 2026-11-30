@@ -126,8 +126,8 @@ def ho_price_upload():
         if not valid_data:
             response_log("No records found", BAD_REQUEST, True)
             return marshal_response_msg({
-                "error_message" : "Not found",
-                "error_details" : "Records is required, but not given",
+                "error_message" : "The given data format is in valid, please check the data format",
+                "error_details" : "Data format error",
                 "error_code" : BAD_REQUEST,
                 "is_error" : True
             })
