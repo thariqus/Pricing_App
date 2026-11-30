@@ -2,15 +2,21 @@ import re
 from datetime import datetime
 
 DATE_FORMATS = [
-    "%Y-%m-%d %H:%M:%S.%f",   # 2026-09-26 15:35:24.168619
-    "%Y-%m-%d %H:%M:%S",      # 2026-09-26 15:35:24
-    "%Y-%m-%d %H:%M",         # 2026-09-26 15:35
+    "%Y-%m-%d %H:%M:%S.%f",
+    "%Y-%m-%d %H:%M:%S",
+    "%Y-%m-%d %H:%M",
     "%Y-%m-%d",
-    "%m/%d/%Y %H:%M:%S",      # 9/27/2026 18:55:00
-    "%m/%d/%Y %H:%M",         # 12/30/9999 23:59
-    "%m/%d/%Y %I:%M:%S %p",   # 9/27/2026 06:55:00 PM
+
+    "%m/%d/%Y %H:%M:%S",
+    "%m/%d/%Y %H:%M",
+    "%m/%d/%Y %I:%M:%S %p",
     "%m/%d/%Y %I:%M %p",
     "%m/%d/%Y",
+
+    # NEW FORMATS
+    "%m-%d-%Y %H:%M:%S",
+    "%m-%d-%Y %H:%M",
+    "%m-%d-%Y",
 ]
 
 # time followed by AM/PM, capturing the hour
