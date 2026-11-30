@@ -30,7 +30,7 @@ def site_start():
             "error_code" : BAD_REQUEST,
             "is_error" : True
         })
-    data, error = start_the_site(location_code)
+    data, error = start_the_site(location_code['location_code'])
     if error['error']:
         return marshal_response_msg({
             "error_message" : "Site not started..",

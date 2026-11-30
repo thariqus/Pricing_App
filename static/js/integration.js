@@ -52,12 +52,18 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // One site row
+    // A site is running only when is_active = 1 AND status = "connected"
     function siteRow(ho, site) {
-        const isActive  = Number(site.is_active ?? site.active) === 1;
-        const rowStatus = isActive ? (site.status === "syncing" ? "syncing" : "connected") : "disconnected";
+        const isActive  = Number(site.is_active ?? site.active) === 1 && site.status === "connected";
+        const rowStatus = isActive ? "connected" : "disconnected";
         const code      = esc(site.code);
         const detailUrl = DETAIL_URL.replace("__CODE__", encodeURIComponent(site.code));
         const action    = isActive ? "stop" : "start";
+
+        // The pulse line is only added when the site is running, so a stopped site shows no signal
+        const pulse = isActive
+            ? `<path class="ecg-pulse" pathLength="100" d="${ECG_PATH}" />`
+            : "";
 
         return `
           <div class="link-row ${rowStatus}" data-code="${code}">
@@ -78,7 +84,7 @@ document.addEventListener("DOMContentLoaded", function () {
             <div class="wire ecg-wire">
               <svg class="ecg" viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true">
                 <path class="ecg-base" pathLength="100" d="${ECG_PATH}" />
-                <path class="ecg-pulse" pathLength="100" d="${ECG_PATH}" />
+                ${pulse}
               </svg>
             </div>
 
@@ -100,7 +106,9 @@ document.addEventListener("DOMContentLoaded", function () {
             updateStopAllBtn();
             return;
         }
-        linksEl.innerHTML = data.sites.map(function (s) { return siteRow(data.head || {}, s); }).join("");
+        linksEl.innerHTML = data.sites
+            .map(function (s) { return siteRow(data.head || {}, s); })
+            .join("");
         updateStopAllBtn();
     }
 
@@ -184,14 +192,14 @@ document.addEventListener("DOMContentLoaded", function () {
        START / STOP SITES
        ===================================================== */
 
-    // Sends a list of site codes, e.g. ["2113", "2114"]
+        // Sends {"location_code": ["2113", "2114", ...]}
     async function setSitesActive(codes, action) {
         const url = action === "stop" ? STOP_URL : START_URL;
 
         const res = await fetch(url, {
             method: "POST",
             headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify(codes)
+            body: JSON.stringify({ location_code: codes })
         });
 
         let body = {};
