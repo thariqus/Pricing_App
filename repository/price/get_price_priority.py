@@ -75,8 +75,8 @@ def get_price_priority(data):
 
         # Values provided by the caller, keyed by DB column
         provided = {
-            col: _key_val(data, key)
-            for key, col in FIELD_MAP.items()
+            key: _key_val(data, key)
+            for key in FIELD_MAP
         }
 
         con = get_db_connection(os.getenv("DB_P_NAME"))
@@ -86,7 +86,7 @@ def get_price_priority(data):
         matched_priority = None
         checked = []
 
-        for priority, key_columns in PRIORITY_RULES:
+        for priority, key_columns in PRIORITY_RULES.items():
 
             # Skip priorities whose key fields were not supplied
             if any(provided[col] is None for col in key_columns):
@@ -153,7 +153,7 @@ def get_price_priority(data):
             "error_code" : http_status})
     
     except Exception as e:
-        response_log("Unexpected error while fetch all log message", NOT_IMPLEMENTED, True, str(e))
+        response_log("Unexpected error while fetch all get price priority", NOT_IMPLEMENTED, True, str(e))
         
         return ("", {
             "error" : True, 

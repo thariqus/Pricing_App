@@ -55,7 +55,7 @@ def site_edit(site_id):
         })
     response_log("Site edit function completed", SUCCESS, False)
     return marshal_response_msg({
-        "success_message" : f"{data} records deleted successfully",
+        "success_message" : f"{data} records edited successfully",
         "success_code" : error['error_code'],
         "source" : SOURCE,
         "is_error" : False

@@ -444,6 +444,9 @@ Pricing_Setting = {
         "type": "BOOLEAN",
         "default": 0
     },
+    "default_currency" : {
+        "type": "VARCHAR(20)" 
+    },
     "created": {
         "type": "DATETIME",
         "default": "CURRENT_TIMESTAMP"

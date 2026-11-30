@@ -21,6 +21,9 @@ from services.price.site_stop import site_stop
 from services.price.site_start import site_start
 from services.price.get_expired_logs import get_expired_logs
 from services.price.get_exp_prices import get_exp_prices
+from services.price.add_ho_settings import add_ho_settings
+from services.price.get_ho_settings import get_ho_settings
+from services.price.update_ho_settings import update_ho_settings
 from services.discount.create_single_discount import create_single_item_discount
 from services.discount.ho_discount_upload import ho_discount_upload
 from services.discount.notify_discount_store import notify_discount_store
@@ -226,3 +229,15 @@ def stop_site():
 @app.route('/api/start_site', methods=['POST'])
 def start_site():
     return site_start()
+
+@app.post("/api/add_ho_settings")
+def ho_settings():
+    return add_ho_settings()
+
+@app.get("/api/fetch_ho_settings")
+def fetch_ho_settings():
+    return get_ho_settings()
+
+@app.put("/api/edit_ho_settings/<int:ho_id>")
+def edit_ho_settings(ho_id):
+    return update_ho_settings(ho_id)

@@ -1,4 +1,6 @@
 from repository.tables import LOG_MESSAGE
+from data.structure.combination_rule import FIELD_MAP
+
 
 # Database Creation query for Pricing and Discount
 def create_pricing_database_query(db_name):
@@ -803,9 +805,6 @@ def filter_prices(data, page=1, limit=500):
         f"SELECT * FROM PRICING_TABLE{where_sql}{order_sql} LIMIT %s OFFSET %s"
     )
     select_params = params + [limit, (page - 1) * limit]
-    print("FILTER DATA:", data)
-    print("SELECT SQL:", select_sql)
-    print("PARAMS:", params)
     return select_sql, count_sql, select_params, params
 
 def deactive_exp_price_items():
@@ -1695,8 +1694,10 @@ def update_site_qry(site_id, data):
     return sql_qry, params
 
 def _price_query(key_columns):
-    where = "".join(f" AND {col} = %s" for col in key_columns)
-
+    where = "".join(
+        f" AND {FIELD_MAP[col]} = %s"
+        for col in key_columns
+    )
     sql_qry = f"""
         SELECT
             id,
@@ -2079,5 +2080,66 @@ def permanently_remove_exp_price_query(filter_date):
     where created < %s
     """
     params = (filter_date, )
+    return sql_qry, params
+
+def insert_ho_settings_query(data):
+    sql_qry = """
+        INSERT INTO pricing_setting (
+            ho_url,
+            db_port,
+            db_user,
+            db_password,
+            is_central,
+            default_currency
+        )
+        VALUES (%s, %s, %s, %s, %s, %s)
+    """
+    params = (
+        data['ho_url'],
+        data['db_port'],
+        data['db_user'],
+        data['db_password'],
+        data['is_central'],
+        data['default_currency']
+    )
+    return sql_qry, params
+
+def get_ho_settings_query():
+    sql_qry = """
+    select 
+        id,
+        ho_url,
+        db_port,
+        db_user,
+        db_password,
+        is_central,
+        default_currency
+    from pricing_setting
+    """
+    return sql_qry
+
+def update_ho_settings_qry(ho_id, data):
+    sql_qry = """
+        UPDATE pricing_setting
+        SET
+            ho_url = %s,
+            db_port = %s,
+            db_user = %s,
+            db_password = %s,
+            is_central = %s,
+            default_currency = %s
+        WHERE id = %s
+    """
+
+    params = (
+        data.get('ho_url') or None,
+        int(data['db_port']) if data.get('db_port') else None,
+        data.get('db_user') or None,
+        data.get('db_password') or None,
+        data.get('is_central', 0),
+        data.get('default_currency') or None,
+        ho_id
+    )
+
     return sql_qry, params
 
