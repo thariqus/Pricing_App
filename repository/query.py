@@ -991,8 +991,10 @@ def get_active_same_combination_discount_query(row, combination):
     return sql_query, (row["id"],) + where_params
 
 def get_active_same_combination_query(row, combination):
-    """Active prices with the same combination as `row` (a PRICING_TABLE record)."""
-    where = " AND ".join(f"`{column}` <=> %s" for column in combination)
+    """Fetch prices with the same combination."""
+    where = " AND ".join(
+        f"`{column}` <=> %s" for column in combination
+    )
     sql_query = f"""
         SELECT
             id,
@@ -1014,20 +1016,17 @@ def get_active_same_combination_query(row, combination):
             lower_limit,
             upper_limit,
             transportation_zone_code,
-            map,
-            change_type,
-            updated_from_sap,
-            sales_division_code,
-            offer_article,
-            price_with_tax,
-            tax_percent,
-            version_id,
-            created,
-            updated
+            version_id
         FROM PRICING_TABLE
         WHERE {where}
     """
-    params =  tuple(row.get(column) for column in combination)
+    params = tuple(
+        next(
+            (row[key] for key in keys if key in row),
+            None
+        )
+        for column, keys in combination.items()
+    )
     return sql_query, params
 
 def deactivate_price_by_ids_query(ids):
