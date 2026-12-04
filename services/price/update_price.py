@@ -5,9 +5,9 @@ from data.response import marshal_response_msg
 from utils.log_response import _respond
 from data.error_codes import INITIATING_FUNCTION, SUCCESS, BAD_REQUEST, UNAUTHORIZED
 from utils.classes.price_body_validator import PriceConditionValidator
+from repository.price.is_central_check import is_central_check
 
 SOURCE = "/api/items/update_item_prices/"
-IS_CENTRAL = os.getenv("IS_CENTRAL")
 
 def response_log(custom_message, code, error, response_message=None):
     return _respond(
@@ -24,9 +24,10 @@ def response_log(custom_message, code, error, response_message=None):
 
 def update_item_price():
     response_log("Entered in update price function", INITIATING_FUNCTION, False)
-    if IS_CENTRAL != "1":
+    IS_CENTRAL = is_central_check()['IS_CENTRAL']
+    if IS_CENTRAL != 1:
         return marshal_response_msg({
-            "error_message" : "Permission Denided",
+            "error_message" : "Permission Denided, Request user have no permission to do this operation",
             "error_details" : "Request user is store and they have no permission to edit",
             "error_code" : UNAUTHORIZED,
             "is_error" : True

@@ -12,8 +12,6 @@ from repository.price.per_delete_price_items import per_delete_price_items
 
 from utils.log_error import logger
 
-IS_CENTRAL = os.getenv("IS_CENTRAL")
-
 
 def run_daily_scheduler(app):
     while True:

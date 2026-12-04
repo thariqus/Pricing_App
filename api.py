@@ -40,16 +40,13 @@ from services.price.get_price_version import get_price_version
 from data.csv_upload.discount_csv_upload import upload_discount_csv
 from datetime import datetime, date
 from flask.json.provider import DefaultJSONProvider
+from repository.price.is_central_check import is_central_check
 
 from flask import jsonify
 from utils.auth import admin_required
 
-import os
-IS_CENTRAL = os.getenv("IS_CENTRAL")
-
 
 app = Flask(__name__)
-
  
 class CustomJSONProvider(DefaultJSONProvider):
     def default(self, obj):
@@ -184,6 +181,7 @@ def get_replication_data(version_id, site_id):
 @app.get("/settings")
 def settings():
     settings = []
+    IS_CENTRAL = is_central_check()['IS_CENTRAL']
     return render_template("settings.html", settings=settings, is_central=IS_CENTRAL)
 
 @app.get("/site-details/<siteid>")
