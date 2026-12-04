@@ -22,8 +22,8 @@ from repository.discount.write_lock import discount_write_lock
 from data.structure.deactivation_combination import COMBINATION_COLUMNS as combination
 from utils.log_error import logger
 from data.data_processing._to_datetime import _to_datetime
+from repository.price.is_central_check import is_central_check
 
-IS_CENTRAL = os.getenv("IS_CENTRAL")
 PRICE_DB = os.getenv("DB_P_NAME")
 DISCOUNT_DB = os.getenv("DB_D_NAME")
 
@@ -65,8 +65,8 @@ def check_pending_activation():
                     sql_query, params = deactivate_price_by_ids_query(ids_to_deactivate)
                     cursor.execute(sql_query, params)
 
-
-                if IS_CENTRAL == "1":
+                IS_CENTRAL = is_central_check()['IS_CENTRAL']
+                if IS_CENTRAL == 1:
                     sql_query, params = activate_price_by_id_query(active_data['id'], latest_version)
                     cursor.execute(sql_query, params)
                     if cursor.rowcount > 0:

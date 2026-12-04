@@ -10,11 +10,11 @@ from data.response import marshal_response_msg
 from data.error_codes import BAD_REQUEST, UNAUTHORIZED, INITIATING_FUNCTION, SUCCESS, INTERNAL_SERVER_ERROR, NOT_FOUND
 from utils.log_response import _respond
 from utils.classes.price_body_validator import PriceConditionValidator
+from repository.price.is_central_check import is_central_check
 
 SOURCE = "/api/items/store_csv_uploads"
 
 
-IS_CENTRAL = os.getenv("IS_CENTRAL")
 VALIDATION_API = os.getenv("VALIDATION_API")
 
 def response_log(custom_message, code, error, response_message=None):
@@ -56,7 +56,8 @@ def call_apis(api_name):
 
 def ho_price_upload():
     response_log("Entered in HO price upload function", INITIATING_FUNCTION, False)
-    if IS_CENTRAL == '1':
+    IS_CENTRAL = is_central_check()['IS_CENTRAL']
+    if IS_CENTRAL == 1:
         file = request.files.get("file")
 
         if not file:
@@ -129,17 +130,27 @@ def ho_price_upload():
                 "error_message" : "The given data format is in valid, please check the data format",
                 "error_details" : "Data format error",
                 "error_code" : BAD_REQUEST,
-                "is_error" : True
+                "is_error" : True,
+                "custom_field" : {
+                    "total_count": len(csv_record),
+                    "count" : 0,
+                    "InvalidData": invalid_data
+                }
             })
         data, error = ho_create_price(valid_data, file, invalid_data)
         if error['error']:
             return marshal_response_msg({
-                "error_message" : "Inseration failed",
+                "error_message" : "Inseration failed, check the values in the csv file",
                 "error_details" : f"Somehing went wrong, can't insert the records",
                 "error_code" : error['error_code'],
-                "is_error" : True
+                "is_error" : True,
+                "custom_field" : {
+                    "total_count": len(csv_record),
+                    "count" : 0,
+                    "InvalidData": invalid_data
+                }
             })
-        if IS_CENTRAL == '1':
+        if IS_CENTRAL == 1:
             results = []
 
             sites_data, site_error = get_all_site_data()
@@ -148,7 +159,12 @@ def ho_price_upload():
                     "error_message" : "Data inserted sucessfully, But can't select site datas for replication, site data is missing",
                     "error_details" : "Something went wrong, can't select the site datas",
                     "error_code" : INTERNAL_SERVER_ERROR,
-                    "is_error" : True
+                    "is_error" : True,
+                    "custom_field" : {
+                        "total_count": len(csv_record),
+                        "count": data['count'],
+                        "InvalidData": invalid_data
+                    }
                 })
             SITES= [
                 sites['site_ip'] for sites in sites_data if sites["active"] == 1
@@ -158,7 +174,12 @@ def ho_price_upload():
                     "error_message" : "Data inserted, but no valid store is available for replication, no active store found",
                     "error_details" : "Something went wrong, can't replicate to store, no active store found",
                     "error_code" : NOT_FOUND,
-                    "is_error" : True
+                    "is_error" : True,
+                    "custom_field" : {
+                        "total_count": len(csv_record),
+                        "count": data['count'],
+                        "InvalidData": invalid_data
+                    }
                 })
             with ThreadPoolExecutor(max_workers=5) as executor:
                 result = executor.map(
@@ -174,6 +195,7 @@ def ho_price_upload():
             "source" : SOURCE,
             "is_error" : False,
             "custom_field" : {
+                "total_count": len(csv_record),
                 "count": data['count'],
                 "deactivated": data['deactivated'],
                 "InvalidData": data['InvalidData']
@@ -181,7 +203,7 @@ def ho_price_upload():
         })
     else:
         return marshal_response_msg({
-            "error_message" : "Permission error",
+            "error_message" : "Permission error, Requested user have no permission to do this operation",
             "error_details" : "NO permission to upload",
             "error_code" : UNAUTHORIZED,
             "is_error" : True

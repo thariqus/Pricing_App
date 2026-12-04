@@ -57,7 +57,8 @@ def price_item_expired(data):
                 row['offer_article'],
                 row['price_with_tax'],
                 row['tax_percent'],
-                row['version_id']
+                row['version_id'],
+                row['sales_organization_code']
             )
             for row in data
         ]

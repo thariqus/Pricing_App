@@ -520,7 +520,8 @@ def select_all_prices(page, limit):
             tax_percent,
             version_id,
             created,
-            updated
+            updated,
+            sales_organization_code
         FROM PRICING_TABLE
         ORDER BY active DESC
         LIMIT %s OFFSET %s
@@ -564,7 +565,8 @@ def select_all_expired_prices(page, limit):
             tax_percent,
             version_id,
             created,
-            updated
+            updated,
+            sales_organization_code
         FROM EXPIRED_PRICING_TABLE
         ORDER BY active DESC
         LIMIT %s OFFSET %s
@@ -627,7 +629,8 @@ def insert_price_query(data):
             offer_article,
             price_with_tax,
             tax_percent,
-            version_id
+            version_id,
+            sales_organization_code
         )
         VALUES (
             %s, %s, %s, %s, %s,
@@ -635,7 +638,7 @@ def insert_price_query(data):
             %s, %s, %s, %s, %s,
             %s, %s, %s, %s, %s,
             %s, %s, %s, %s, %s,
-            %s
+            %s, %s
         )
     """
     params = (
@@ -665,6 +668,7 @@ def insert_price_query(data):
         data.get("price_with_tax"),
         data.get("tax_percent"),
         data.get("version_id"),
+        data.get("sales_organization_code"),
     )
     return sql_query, params
 
@@ -859,7 +863,8 @@ def get_item_price_details():
             tax_percent,
             version_id,
             created,
-            updated
+            updated,
+            sales_organization_code
         FROM PRICING_TABLE
         WHERE priority = %s
     """
@@ -931,7 +936,8 @@ def get_pending_activation_query():
             tax_percent,
             version_id,
             created,
-            updated
+            updated,
+            sales_organization_code
         FROM PRICING_TABLE
         WHERE active = 0
           AND starting_date <= %s
@@ -1016,7 +1022,8 @@ def get_active_same_combination_query(row, combination):
             lower_limit,
             upper_limit,
             transportation_zone_code,
-            version_id
+            version_id,
+            sales_organization_code
         FROM PRICING_TABLE
         WHERE {where}
     """
@@ -1095,7 +1102,8 @@ def get_prices_from_version_query(version_id, site_code, skip=0):
             tax_percent,
             version_id,
             created,
-            updated
+            updated,
+            sales_organization_code
         FROM PRICING_TABLE
         WHERE version_id > %s
         AND active = 1
@@ -1112,7 +1120,7 @@ STORE_PRICE_COLUMNS = [
     "sales_price", "uom", "minimum_quantity", "starting_date", "ending_date",
     "lower_limit", "upper_limit", "transportation_zone_code", "map", "change_type",
     "updated_from_sap", "sales_division_code", "offer_article", "price_with_tax",
-    "tax_percent", "version_id",
+    "tax_percent", "version_id", "sales_organization_code",
 ]
 
 def get_discounts_from_version_query(version_id, site_code, skip=0):
@@ -1727,7 +1735,8 @@ def _price_query(key_columns):
             tax_percent,
             version_id,
             created,
-            updated
+            updated,
+            sales_organization_code
         FROM PRICING_TABLE
         WHERE active = 1
           AND priority = %s
@@ -1862,7 +1871,8 @@ def select_all_prices_scheduler():
             tax_percent,
             version_id,
             created,
-            updated
+            updated,
+            sales_organization_code
         FROM PRICING_TABLE
     """
 
@@ -2013,7 +2023,8 @@ def get_expired_price_query(filter_date):
             tax_percent,
             version_id,
             created,
-            updated
+            updated,
+            sales_organization_code
         FROM PRICING_TABLE
         WHERE ending_date < %s
     """
@@ -2051,12 +2062,13 @@ def insert_expired_price_query(expired_price_logs):
             offer_article,
             price_with_tax,
             tax_percent,
-            version_id
+            version_id,
+            sales_organization_code
         )
         VALUES (
             %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
             %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
-            %s, %s, %s, %s, %s, %s
+            %s, %s, %s, %s, %s, %s, %s
         )
     """
 
@@ -2089,9 +2101,10 @@ def insert_ho_settings_query(data):
             db_user,
             db_password,
             is_central,
-            default_currency
+            default_currency,
+            sales_organization_code
         )
-        VALUES (%s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
     """
     params = (
         data['ho_url'],
@@ -2099,7 +2112,8 @@ def insert_ho_settings_query(data):
         data['db_user'],
         data['db_password'],
         data['is_central'],
-        data['default_currency']
+        data['default_currency'],
+        data['sales_organization_code']
     )
     return sql_qry, params
 
@@ -2112,7 +2126,8 @@ def get_ho_settings_query():
         db_user,
         db_password,
         is_central,
-        default_currency
+        default_currency,
+        sales_organization_code
     from pricing_setting
     """
     return sql_qry
@@ -2126,7 +2141,8 @@ def update_ho_settings_qry(ho_id, data):
             db_user = %s,
             db_password = %s,
             is_central = %s,
-            default_currency = %s
+            default_currency = %s,
+            sales_organization_code = %s
         WHERE id = %s
     """
 
@@ -2137,6 +2153,7 @@ def update_ho_settings_qry(ho_id, data):
         data.get('db_password') or None,
         data.get('is_central', 0),
         data.get('default_currency') or None,
+        data.get('sales_organization_code', 0),
         ho_id
     )
 

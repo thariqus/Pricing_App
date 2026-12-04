@@ -5,8 +5,9 @@ from services.price.store_price_upload import run_replication
 from data.response import marshal_response_msg
 from data.error_codes import BAD_REQUEST, SUCCESS, INITIATING_FUNCTION
 from utils.log_response import _respond
+from repository.price.is_central_check import is_central_check
 
-IS_CENTRAL = os.getenv("IS_CENTRAL")
+
 SOURCE = "/api/items/notify_stores"
 
 def response_log(custom_message, code, error, response_message=None):
@@ -24,7 +25,8 @@ def response_log(custom_message, code, error, response_message=None):
 
 def notify_store():
     response_log("Entered in notify store function", INITIATING_FUNCTION, False)
-    if IS_CENTRAL == "1":
+    IS_CENTRAL = is_central_check()['IS_CENTRAL']
+    if IS_CENTRAL == 1:
         return marshal_response_msg({
             "error_message" : "Does not sync from itself",
             "error_details" : "HO does not sync from itself",

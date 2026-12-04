@@ -84,6 +84,9 @@ Pricing_Table = {
     "version_id": {
         "type": "INT"
     },
+    "sales_organization_code" : {
+        "type": "INT"
+    },
     "created": {
         "type": "DATETIME",
         "default": "CURRENT_TIMESTAMP"
@@ -203,6 +206,9 @@ Expired_Pricing_Table = {
         "type": "FLOAT"
     },
     "version_id": {
+        "type": "INT"
+    },
+    "sales_organization_code" : {
         "type": "INT"
     },
     "created": {
@@ -446,6 +452,9 @@ Pricing_Setting = {
     },
     "default_currency" : {
         "type": "VARCHAR(20)" 
+    },
+    "sales_organization_code" : {
+        "type": "INT"
     },
     "created": {
         "type": "DATETIME",
