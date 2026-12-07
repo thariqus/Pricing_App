@@ -1,0 +1,15 @@
+SALES_HO_REPORT_COLUMNS = [
+    {"fieldname": "site",                 "label": "Site",                    "fieldtype": "Data",     "width": 70},
+    {"fieldname": "distribution_channel", "label": "Distribution Channel",    "fieldtype": "Data",     "width": 120},
+    {"fieldname": "sales_order",          "label": "Sales Order ID",          "fieldtype": "Data",     "width": 130},
+    {"fieldname": "sales_invoice",        "label": "Sales Invoice No.",       "fieldtype": "Data",     "width": 130},
+    {"fieldname": "billing_date",         "label": "Billing Date",            "fieldtype": "Date",     "width": 100},
+    {"fieldname": "customer_id",          "label": "Customer ID",             "fieldtype": "Data",     "width": 110},
+    {"fieldname": "customer_name",        "label": "Customer Name",           "fieldtype": "Data",     "width": 180},
+    {"fieldname": "payment_method",       "label": "Payment Method",          "fieldtype": "Data",     "width": 120},
+    {"fieldname": "cp",                   "label": "Customer Payment Method", "fieldtype": "Data",     "width": 150},
+    {"fieldname": "vehicle",              "label": "Vehicle Id",              "fieldtype": "Data",     "width": 110},
+    {"fieldname": "net_amount",           "label": "Net Amount",              "fieldtype": "Currency", "width": 120},
+    {"fieldname": "vat_amount",           "label": "VAT Amount",              "fieldtype": "Currency", "width": 120},
+    {"fieldname": "total_amount",         "label": "Total Amount",            "fieldtype": "Currency", "width": 120},
+]

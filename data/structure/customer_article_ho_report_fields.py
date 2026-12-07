@@ -1,0 +1,15 @@
+CUSTOMER_ARTICLE_HO_REPORT_COLUMNS = [
+    {"fieldname": "sales_invoice",         "label": "Billing Document No",   "fieldtype": "Data",     "width": 180},
+    {"fieldname": "item_code",             "label": "Article Code",          "fieldtype": "Data",     "width": 150},
+    {"fieldname": "item_name",             "label": "Article Name",          "fieldtype": "Data",     "width": 200},
+    {"fieldname": "qty",                   "label": "Sales Qty",             "fieldtype": "Float",    "width": 100},
+    {"fieldname": "uom",                   "label": "Sales UOM",             "fieldtype": "Data",     "width": 100},
+    {"fieldname": "dist_channel",          "label": "Distribution Channel",  "fieldtype": "Data",     "width": 150},
+    {"fieldname": "custom_document_date_", "label": "Billing Document Date", "fieldtype": "Date",     "width": 150},
+    {"fieldname": "rate",                  "label": "Unit Rate",             "fieldtype": "Float",    "width": 120},
+    {"fieldname": "gross_amount",          "label": "Gross Amount",          "fieldtype": "Currency", "width": 120},
+    {"fieldname": "discount_amount",       "label": "Discount Amount",       "fieldtype": "Currency", "width": 140},
+    {"fieldname": "net_amount",            "label": "Net Amount",            "fieldtype": "Currency", "width": 120},
+    {"fieldname": "owner",                 "label": "Sales Person",          "fieldtype": "Data",     "width": 170},
+    {"fieldname": "site",                  "label": "Site",                  "fieldtype": "Data",     "width": 150},
+]
