@@ -1,3 +1,5 @@
+import os
+from flask_cors import CORS
 from flask import Flask, render_template, request
 import requests
 from services.price.create_single_price import create_single_item_price
@@ -33,7 +35,8 @@ from data.csv_upload.discount_csv_upload import upload_discount_csv
 from datetime import datetime, date
 from flask.json.provider import DefaultJSONProvider
 from services.discount.update_discount import update_item_discount
-from repository.discount.update_discount import update_discount_datafrom services.ho_reports.collection_report import get_collection_report
+from repository.discount.update_discount import update_discount_data
+from services.ho_reports.collection_report import get_collection_report
 from repository.price.fetch_ho_price_records_by_version import get_prices_from_version
 from repository.discount.fetch_ho_discount_records_by_version import get_discounts_from_version
 from services.price.get_price_version import get_price_version
@@ -65,7 +68,10 @@ from services.ho_dashboard.dashboard_top_items import get_dashboard_top_items
 from services.ho_dashboard.dashboard_aging import get_dashboard_aging
 from services.ho_dashboard.dashboard_aging_invoices import get_dashboard_aging_invoices
 from services.ho_dashboard.dashboard_payment_modes import get_dashboard_payment_modes
-from services.ho_dashboard.dashboard_channels import get_dashboard_channels_summary, get_dashboard_channel_trend
+from services.ho_dashboard.dashboard_channels import (
+    get_dashboard_channels_summary,
+    get_dashboard_channel_trend,
+)
 from services.ho_dashboard.dashboard_dimension import (
     get_dashboard_cashier_trend,
     get_dashboard_cashiers_summary,
@@ -184,12 +190,14 @@ def discounts_from_version(version_id):
     skip = request.args.get("skip", 0, type=int)
     site_code = request.args.get("site_code", type=int)
     rows = get_discounts_from_version(version_id, site_code, skip)
-    return jsonify({
-        "status": "success",
-        "version_id": version_id,
-        "count": len(rows),
-        "data": rows,
-    }), 200
+    return jsonify(
+        {
+            "status": "success",
+            "version_id": version_id,
+            "count": len(rows),
+            "data": rows,
+        }
+    ), 200
 
 
 # price
