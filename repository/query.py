@@ -2897,15 +2897,6 @@ def _num(v) -> float:
 
 
 # ---------------------------------------------------------------- KPIs
-DASHBOARD_SALES_ORDERS_SQL = f"""
-SELECT COUNT(DISTINCT si.custom_sales_order)
-FROM staging."tabSales Invoice" si
-WHERE si.docstatus = 1 AND si.is_return = 0
-  AND si.custom_sales_order IS NOT NULL AND btrim(si.custom_sales_order) <> ''
-  AND si.posting_date BETWEEN %(start)s AND %(end)s
-  AND {_DASHBOARD_CUSTOMER_FILTER} AND {_DASHBOARD_ITEM_EXISTS_FILTER}
-"""
-
 DASHBOARD_INVOICES_SQL = f"""
 SELECT COUNT(DISTINCT si.name)
 FROM staging."tabSales Invoice" si
