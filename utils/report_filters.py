@@ -80,3 +80,9 @@ def build_customer_article_ho_filters(args):
         "owners": split_filter_values(args.get("owner")),
         "sites": split_filter_values(args.get("site")),
     }
+
+def build_stock_variation_filters(args):
+    return {
+        "warehouses": [w for w in args.getlist("warehouses") if w],
+        "item_codes": [i for i in args.getlist("item_codes") if i],
+    }

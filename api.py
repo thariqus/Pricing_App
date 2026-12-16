@@ -49,6 +49,7 @@ from services.ho_reports.driver_report import get_driver_report
 from services.ho_reports.sales_ho_report import get_sales_ho_report
 from services.ho_reports.sales_summary_ho_report import get_sales_summary_ho_report
 from services.ho_reports.customer_article_ho_report import get_customer_article_ho_report
+from services.ho_reports.stock_variation_report import get_stock_variation_report
 from services.ho_dashboard.dashboard_config import get_dashboard_config
 from services.ho_dashboard.dashboard_filters import (
     get_dashboard_available_dates,
@@ -316,6 +317,9 @@ def sales_summary_ho_report():
 def customer_article_ho_report():
     return get_customer_article_ho_report()
 
+@app.get("/api/ho_report/stock_variation_report")
+def ho_stock_variation_report():
+    return get_stock_variation_report()
 
 # HO dashboard
 @app.get("/api/ho_dashboard/config")
