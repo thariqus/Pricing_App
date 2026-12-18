@@ -2864,78 +2864,43 @@ def select_customer_article_ho_report(filters):
     return sql_query, params
 
 def select_stock_variation_report(filters):
-    conditions = ""
-    params = {}
- 
-    if filters.get("warehouses"):
-        conditions += " AND COALESCE(erp.warehouse, sap.plant) = ANY(%(warehouses)s)"
-        params["warehouses"] = filters["warehouses"]
- 
-    if filters.get("item_codes"):
-        conditions += " AND COALESCE(erp.item_code, sap.itemcode) = ANY(%(item_codes)s)"
-        params["item_codes"] = filters["item_codes"]
- 
-    sql_qry = f"""
-    WITH sap_latest AS (
-        SELECT DISTINCT ON (itemcode, plant)
-            itemcode,
-            plant,
-            uom,
-            itemname,
-            closeqty,
-            postingdate,
-            date
-        FROM "tabReserved Bin__SAP"
-        ORDER BY itemcode, plant, postingdate DESC, date DESC
-    ),
-    erp_bins AS (
-        SELECT
-            reserverbin_item  AS item_code,
-            reserverbin_wh    AS warehouse,
-            MAX(reserverbin_uom)  AS uom,
-            MAX(actual_qty)       AS actual_qty,
-            MAX(available_qty)    AS available_qty,
-            MAX(reserved_qty)     AS reserved_qty
-        FROM "tabReserved Bin"
-        GROUP BY reserverbin_item, reserverbin_wh
-    )
-    SELECT
-        COALESCE(erp.item_code, sap.itemcode)   AS item_code,
-        sap.itemname,
-        COALESCE(erp.warehouse, sap.plant)      AS warehouse,
-        erp.uom                                 AS erp_uom,
-        sap.uom                                 AS sap_uom,
- 
-        erp.actual_qty                          AS erp_actual_qty,
-        sap.closeqty                            AS sap_closeqty,
-        COALESCE(sap.closeqty, 0) - COALESCE(erp.actual_qty, 0) AS qty_variation,
- 
-        erp.available_qty                       AS erp_available_qty,
-        erp.reserved_qty                        AS erp_reserved_qty,
- 
-        CASE
-            WHEN erp.item_code IS NULL THEN 'Missing in ERPNext'
-            WHEN sap.itemcode IS NULL THEN 'Missing in SAP'
-            WHEN erp.uom IS DISTINCT FROM sap.uom THEN 'UOM mismatch'
-            ELSE 'Quantity mismatch'
-        END AS variation_status
- 
-    FROM erp_bins erp
-    FULL OUTER JOIN sap_latest sap
-        ON  erp.item_code = sap.itemcode
-        AND erp.warehouse = sap.plant
- 
-    WHERE (
-            erp.item_code IS NULL
-         OR sap.itemcode IS NULL
-         OR erp.uom IS DISTINCT FROM sap.uom
-         OR erp.actual_qty IS DISTINCT FROM sap.closeqty
-          )
-    {conditions}
-    ORDER BY ABS(COALESCE(sap.closeqty, 0) - COALESCE(erp.actual_qty, 0)) DESC,
-             item_code, warehouse
     """
- 
+    SAP closing qty vs daywise stock qty, for a given posting date.
+
+    filters:
+        posting_date : 'YYYY-MM-DD'  (required) - applied to sap.postingdate
+        warehouses   : list[str]     (optional) - plant filter
+        item_codes   : list[str]     (optional)
+    """
+    conditions = ""
+    params = {"posting_date": filters.get("posting_date")}
+
+    if filters.get("warehouses"):
+        conditions += " AND sap.plant = ANY(%(warehouses)s)"
+        params["warehouses"] = filters["warehouses"]
+
+    if filters.get("item_codes"):
+        conditions += " AND sap.itemcode = ANY(%(item_codes)s)"
+        params["item_codes"] = filters["item_codes"]
+
+    sql_qry = f"""
+    SELECT
+        postingdate,
+        sap.plant,
+        itemcode,
+        itemname,
+        uom,
+        closeqty,
+        store.qty_after_transaction
+    FROM staging."tabReserved Bin__SAP" sap
+    JOIN staging."tbl_daywise_stock" store
+        ON store.item_code = sap.itemcode
+    WHERE sap.closeqty != store.qty_after_transaction
+      AND sap.plant = store.plant
+      AND sap.postingdate = %(posting_date)s
+    {conditions}
+    """
+
     return sql_qry, params
 
 

@@ -85,4 +85,5 @@ def build_stock_variation_filters(args):
     return {
         "warehouses": [w for w in args.getlist("warehouses") if w],
         "item_codes": [i for i in args.getlist("item_codes") if i],
+        "posting_date": (args.get("posting_date") or "").strip() or None,
     }
