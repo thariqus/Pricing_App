@@ -2896,7 +2896,7 @@ def select_stock_variation_report(filters):
     JOIN staging."tbl_daywise_stock" store
         ON store.item_code = sap.itemcode
     WHERE sap.closeqty != store.qty_after_transaction
-      AND sap.plant = store.plant
+      AND sap.plant::text = store.site_code::text
       AND sap.postingdate = %(posting_date)s
     {conditions}
     """
