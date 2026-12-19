@@ -3007,6 +3007,46 @@ def select_customer_article_ho_report(filters):
     """
     return sql_query, params
 
+def select_stock_variation_report(filters):
+    """
+    SAP closing qty vs daywise stock qty, for a given posting date.
+
+    filters:
+        posting_date : 'YYYY-MM-DD'  (required) - applied to sap.postingdate
+        warehouses   : list[str]     (optional) - plant filter
+        item_codes   : list[str]     (optional)
+    """
+    conditions = ""
+    params = {"posting_date": filters.get("posting_date")}
+
+    if filters.get("warehouses"):
+        conditions += " AND sap.plant = ANY(%(warehouses)s)"
+        params["warehouses"] = filters["warehouses"]
+
+    if filters.get("item_codes"):
+        conditions += " AND sap.itemcode = ANY(%(item_codes)s)"
+        params["item_codes"] = filters["item_codes"]
+
+    sql_qry = f"""
+    SELECT
+        postingdate,
+        sap.plant,
+        itemcode,
+        itemname,
+        uom,
+        closeqty,
+        store.qty_after_transaction
+    FROM staging."tabReserved Bin__SAP" sap
+    JOIN staging."tbl_daywise_stock" store
+        ON store.item_code = sap.itemcode
+    WHERE sap.closeqty != store.qty_after_transaction
+      AND sap.plant::text = store.site_code::text
+      AND sap.postingdate = %(posting_date)s
+    {conditions}
+    """
+
+    return sql_qry, params
+
 
 # ---------------------------------------------------------------------------
 # HO Dashboard (warehouse `staging` schema, read-only).
