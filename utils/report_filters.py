@@ -80,3 +80,23 @@ def build_customer_article_ho_filters(args):
         "owners": split_filter_values(args.get("owner")),
         "sites": split_filter_values(args.get("site")),
     }
+
+def build_stock_variation_filters(args):
+    return {
+        "warehouses": [w for w in args.getlist("warehouses") if w],
+        "item_codes": [i for i in args.getlist("item_codes") if i],
+        "posting_date": (args.get("posting_date") or "").strip() or None,
+    }
+
+def build_card_payment_summary_filters(args):
+    return {
+        "from_date": args.get("from_date") or None,
+        "to_date": args.get("to_date") or None,
+        "site": split_filter_values(args.get("site")),
+        "customer": split_filter_values(args.get("customer")),
+        "sales_invoice": split_filter_values(args.get("sales_invoice")),
+        "sales_order": split_filter_values(args.get("sales_order")),
+        "custom_distribution_channel": split_filter_values(
+            args.get("custom_distribution_channel")
+        ),
+    }

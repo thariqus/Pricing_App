@@ -2532,6 +2532,150 @@ def select_driver_report(filters):
 
     return sql_qry, params
 
+def select_card_payment_summary(filters):
+    si_where = []
+    ch02_where = []
+    lsnr_where = []
+    params = {}
+
+    # ---------------- Sales Invoice ----------------
+    if filters.get("sales_invoice"):
+        values = split_filter_values(filters["sales_invoice"])
+        if values:
+            si_where.append("si.name = ANY(%(sales_invoices)s)")
+            ch02_where.append("si.name = ANY(%(sales_invoices)s)")
+            lsnr_where.append("lsnr.name = ANY(%(sales_invoices)s)")
+            params["sales_invoices"] = values
+
+    # ---------------- Sales Order ----------------
+    if filters.get("sales_order"):
+        values = split_filter_values(filters["sales_order"])
+        if values:
+            si_where.append("si.custom_sales_order = ANY(%(sales_orders)s)")
+            ch02_where.append("si.custom_sales_order = ANY(%(sales_orders)s)")
+            lsnr_where.append("1 = 0")  # LS Nav Return has no Sales Order
+            params["sales_orders"] = values
+
+    # ---------------- Site ----------------
+    if filters.get("site"):
+        values = split_filter_values(filters["site"])
+        if values:
+            si_where.append("si.custom_site = ANY(%(sites)s)")
+            ch02_where.append("si.custom_site = ANY(%(sites)s)")
+            lsnr_where.append("lsnr.site = ANY(%(sites)s)")
+            params["sites"] = values
+
+    # ---------------- Customer ----------------
+    if filters.get("customer"):
+        values = split_filter_values(filters["customer"])
+        if values:
+            si_where.append("si.customer = ANY(%(customers)s)")
+            ch02_where.append("si.customer = ANY(%(customers)s)")
+            lsnr_where.append("lsnr.customer = ANY(%(customers)s)")
+            params["customers"] = values
+
+    # ---------------- Dates (Payment Entry posting date) ----------------
+    if filters.get("from_date"):
+        for w in (si_where, ch02_where, lsnr_where):
+            w.append("pe.posting_date >= %(from_date)s::date")
+        params["from_date"] = filters["from_date"]
+
+    if filters.get("to_date"):
+        for w in (si_where, ch02_where, lsnr_where):
+            w.append("pe.posting_date <= %(to_date)s::date")
+        params["to_date"] = filters["to_date"]
+
+    # ---------------- Distribution Channel ----------------
+    if filters.get("custom_distribution_channel"):
+        values = split_filter_values(filters["custom_distribution_channel"])
+        if values:
+            si_where.append("si.custom_distribution_channel = ANY(%(distribution_channels)s)")
+            ch02_where.append("si.custom_distribution_channel = ANY(%(distribution_channels)s)")
+            lsnr_where.append("lsnr.distribution_channel_code = ANY(%(distribution_channels)s)")
+            params["distribution_channels"] = values
+
+    si_where_sql = "".join(f" AND {c}" for c in si_where)
+    ch02_where_sql = "".join(f" AND {c}" for c in ch02_where)
+    lsnr_where_sql = "".join(f" AND {c}" for c in lsnr_where)
+
+    sql_query = f"""
+    WITH
+    sale_in AS (
+        SELECT
+            si.custom_site AS site,
+            COUNT(*) AS payment_count,
+            SUM(per.allocated_amount)::numeric AS paid_amount
+        FROM "tabPayment Entry" pe
+        INNER JOIN "tabPayment Entry Reference" per
+            ON per.parent = pe.name
+        INNER JOIN "tabSales Invoice" si
+            ON si.name = per.reference_name
+        WHERE per.reference_doctype = 'Sales Invoice'
+            AND si.custom_distribution_channel != '02'
+            AND pe.docstatus = 1
+            AND pe.mode_of_payment IN ('Card', 'CC Manual', 'Manual Card')
+            {si_where_sql}
+        GROUP BY si.custom_site
+    ),
+    channel_02 AS (
+        SELECT
+            si.custom_site AS site,
+            COUNT(*) AS payment_count,
+            SUM(
+                CASE
+                    WHEN si.is_return = 1 THEN si.grand_total
+                    ELSE per.allocated_amount
+                END
+            )::numeric AS paid_amount
+        FROM "tabSales Invoice" si
+        INNER JOIN "tabPayment Entry Reference" per
+            ON per.reference_doctype = 'Sales Order'
+            AND per.reference_name = si.custom_sales_order
+        INNER JOIN "tabPayment Entry" pe
+            ON pe.name = per.parent
+        WHERE si.custom_distribution_channel = '02'
+            AND si.is_return IN (0, 1)
+            AND pe.mode_of_payment IN ('Card', 'CC Manual', 'Manual Card')
+            AND pe.docstatus = 1
+            {ch02_where_sql}
+        GROUP BY si.custom_site
+    ),
+    nav_return AS (
+        SELECT
+            lsnr.site AS site,
+            COUNT(*) AS payment_count,
+            SUM(per.allocated_amount)::numeric AS paid_amount
+        FROM "tabPayment Entry" pe
+        INNER JOIN "tabPayment Entry Reference" per
+            ON per.parent = pe.name
+            AND per.reference_doctype = 'LS Nav Return'
+        INNER JOIN "tabLS Nav Return" lsnr
+            ON lsnr.name = per.reference_name
+        WHERE pe.mode_of_payment IN ('Card', 'CC Manual', 'Manual Card')
+            AND pe.docstatus = 1
+            {lsnr_where_sql}
+        GROUP BY lsnr.site
+    ),
+    combined AS (
+        SELECT site, payment_count, paid_amount FROM sale_in
+        UNION ALL
+        SELECT site, payment_count, paid_amount FROM channel_02
+        UNION ALL
+        SELECT site, payment_count, paid_amount FROM nav_return
+    )
+
+    SELECT
+        c.site AS site,
+        c.site AS site_name,
+        COALESCE(SUM(c.payment_count), 0)::int AS payment_count,
+        ROUND(COALESCE(SUM(c.paid_amount), 0), 2)::float AS paid_amount
+    FROM combined c
+    GROUP BY c.site
+    ORDER BY c.site
+    """
+
+    return sql_query, params
+
 
 def select_sales_ho_report(filters):
     where = []
@@ -3766,3 +3910,43 @@ def select_dashboard_driver_trend(granularity):
 def select_dashboard_cashier_trend(granularity):
     """Net sales per day ('day') or hour ('hour') and cashier."""
     return _trend(_DASHBOARD_CASHIER_TREND_SQL, granularity)
+
+
+def select_integration_sites():
+    """Sites attached to HO: Jaleel Settings > Attached Store URL (`Site` column)."""
+    return """
+        SELECT DISTINCT TRIM(site) AS site_code
+        FROM `tabAttached Store URL`
+        WHERE parent = 'Jaleel Settings'
+          AND parenttype = 'Jaleel Settings'
+          AND parentfield = 'attached_store_url'
+          AND IFNULL(TRIM(site), '') != ''
+        ORDER BY site_code ASC
+    """
+
+
+def create_integration_site_config_table():
+    return """
+        CREATE TABLE IF NOT EXISTS integration_site_config (
+            integration VARCHAR(64) NOT NULL,
+            site_code   VARCHAR(32) NOT NULL,
+            enabled     TINYINT(1) NOT NULL DEFAULT 0,
+            updated     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (integration, site_code)
+        )
+    """
+
+
+def select_integration_site_config():
+    return "SELECT integration, site_code, enabled FROM integration_site_config"
+
+
+def delete_integration_site_config():
+    return "DELETE FROM integration_site_config WHERE integration = %s"
+
+
+def insert_integration_site_config():
+    return """
+        INSERT INTO integration_site_config (integration, site_code, enabled)
+        VALUES (%s, %s, %s)
+    """
