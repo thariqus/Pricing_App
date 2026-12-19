@@ -9,6 +9,7 @@ PRICING_UOM = "pricing_uom"
 PRICING_VERSION = "pricing_version"
 PRICING_SETTING = "pricing_setting"
 PRICING_SETTING_SITE = "pricing_setting_site"
+INTEGRATION_SITE_CONFIG = "integration_site_config"
 
 LOG_MESSAGE = "log_message"
 EXPIRED_LOG_MESSAGE = "expired_log_message"

@@ -82,6 +82,13 @@ from services.ho_dashboard.dashboard_dimension import (
 from services.ho_dashboard.dashboard_sales_by_hour import get_dashboard_sales_by_hour
 from services.ho_dashboard.dashboard_invoice_value import get_dashboard_invoice_value
 from services.ho_dashboard.dashboard_active_customers import get_dashboard_active_customers
+from services.ho_reports.credit_report import get_card_payment_summary_report
+from services.integration.integration_sites import get_integration_sites
+from services.integration.integration_selections import (
+    get_integration_selections,
+    get_integration_enabled_sites,
+    save_integration_selections,
+)
 from flask import jsonify
 from utils.auth import admin_required
 
@@ -104,6 +111,7 @@ CORS(
     resources={
         r"/api/ho_reports/*": {"origins": os.getenv("FRONTEND_ORIGIN", "").split(",")},
         r"/api/ho_dashboard/*": {"origins": os.getenv("FRONTEND_ORIGIN", "").split(",")},
+        r"/api/integration_config/*": {"origins": os.getenv("FRONTEND_ORIGIN", "").split(",")},
     },
 )
 
@@ -320,6 +328,27 @@ def customer_article_ho_report():
 @app.get("/api/ho_report/stock_variation_report")
 def ho_stock_variation_report():
     return get_stock_variation_report()
+
+@app.get("/api/ho_reports/credit_ho_report")
+def credit_ho_report():
+    return get_card_payment_summary_report()
+
+# Integration configuration
+@app.get("/api/integration_config/sites")
+def integration_config_sites():
+    return get_integration_sites()
+
+@app.get("/api/integration_config/selections")
+def integration_config_selections():
+    return get_integration_selections()
+
+@app.put("/api/integration_config/selections")
+def integration_config_save():
+    return save_integration_selections()
+
+@app.get("/api/integration_config/enabled_sites")
+def integration_config_enabled_sites():
+    return get_integration_enabled_sites()
 
 # HO dashboard
 @app.get("/api/ho_dashboard/config")
