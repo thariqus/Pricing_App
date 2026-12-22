@@ -3042,6 +3042,7 @@ def select_stock_variation_report(filters):
     WHERE sap.closeqty != store.qty_after_transaction
       AND sap.plant::text = store.site_code::text
       AND sap.postingdate = %(posting_date)s
+      AND store.posting_datetime::date = %(posting_date)s
     {conditions}
     """
 
