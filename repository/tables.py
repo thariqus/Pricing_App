@@ -1,4 +1,3 @@
-#Princing Tables Names
 PRICING_TABLE = "PRICING_TABLE"
 PRICING_CURRENCY = "pricing_currency"
 PRICING_DISTRIBUTION_CHANNEL = "pricing_distribution_channel"
@@ -9,10 +8,14 @@ PRICING_UOM = "pricing_uom"
 PRICING_VERSION = "pricing_version"
 PRICING_SETTING = "pricing_setting"
 PRICING_SETTING_SITE = "pricing_setting_site"
-
+ 
 LOG_MESSAGE = "log_message"
+EXPIRED_LOG_MESSAGE = "expired_log_message"
+EXPIRED_PRICING_TABLE = "EXPIRED_PRICING_TABLE"
 
 REPLICATION_VERSION = "replication_version"
+
+
 
 #Discount Tables Names
 DISCOUNT_TABLE = "DISCOUNT_TABLE"

@@ -31,9 +31,10 @@ from repository.price.fetch_ho_price_records_by_version import get_prices_from_v
 from repository.discount.fetch_ho_discount_records_by_version import get_discounts_from_version
 from flask import jsonify
 from utils.auth import admin_required
+from repository.price.is_central_check import is_central_check
 
 import os
-IS_CENTRAL = os.getenv("IS_CENTRAL")
+IS_CENTRAL = is_central_check()['IS_CENTRAL']
 
 
 app = Flask(__name__)

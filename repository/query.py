@@ -1124,7 +1124,8 @@ def insert_discount_query(data):
             offer_article,
             price_with_tax,
             tax_percent,
-            version_id
+            version_id,
+            sales_organization_code
         )
         VALUES (
             %s, %s, %s, %s, %s,
@@ -1132,15 +1133,16 @@ def insert_discount_query(data):
             %s, %s, %s, %s, %s,
             %s, %s, %s, %s, %s,
             %s, %s, %s, %s, %s,
-            %s
+            %s, %s
         )
     """
     params = (
         data.get("active"),
         data.get("condition_type"),
         data.get("item_no"),
-        data.get("customer"),
-        data.get("customer_grp"),
+        # CSV sends customer_no / customer_group; the grid sends customer / customer_grp
+        _first_value(data, ("customer", "customer_no")),
+        _first_value(data, ("customer_grp", "customer_group")),
         data.get("customer_hierarchy"),
         data.get("distribution_channel_code"),
         data.get("location_code"),
@@ -1162,6 +1164,7 @@ def insert_discount_query(data):
         data.get("price_with_tax"),
         data.get("tax_percent"),
         data.get("version_id"),
+        data.get("sales_organization_code")
     )
     return sql_query, params
   
@@ -1637,3 +1640,23 @@ def get_active_discount_changes_query(last_updated, last_id, site_code, limit):
         ORDER BY updated, id
         LIMIT %s
     """, (last_updated, last_updated, last_id, str(site_code or ""), limit)
+
+
+
+
+def get_ho_settings_query():
+    sql_qry = """
+    select
+        id,
+        ho_url,
+        db_port,
+        db_user,
+        is_central,
+        db_password,
+        is_central,
+        default_currency,
+        sales_organization_code
+    from pricing_setting
+    """
+    return sql_qry
+ 

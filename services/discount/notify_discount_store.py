@@ -5,12 +5,13 @@ from flask import jsonify, current_app
 
 from services.discount.store_discount_upload import run_replication
 from utils.log_error import logger
+from repository.price.is_central_check import is_central_check
 
-IS_CENTRAL = os.getenv("IS_CENTRAL")
+IS_CENTRAL = is_central_check()['IS_CENTRAL']
 
 
 def notify_discount_store():
-    if IS_CENTRAL == "1":
+    if IS_CENTRAL == 1:
         logger.info("Central (HO) server, skipping discount store sync")
         return jsonify({
             "status": "skipped",

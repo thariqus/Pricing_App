@@ -9,9 +9,11 @@ from repository.price.get_all_site_data import get_all_site_data
 from data.response import marshal_response_msg
 from data.error_codes import BAD_REQUEST, UNAUTHORIZED, INITIATING_FUNCTION, SUCCESS
 from utils.log_response import _respond
+from repository.price.is_central_check import is_central_check
 
 
-IS_CENTRAL = os.getenv("IS_CENTRAL")
+
+IS_CENTRAL = is_central_check()['IS_CENTRAL']
 VALIDATION_API = os.getenv("VALIDATION_API")
 
 def response_log(custom_message, code, error, response_message=None):

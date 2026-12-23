@@ -2,11 +2,13 @@ from utils.date_converter import convert_datetime
 from utils.backdate_validator import previous_date_checker
 from utils.invalid_csv_list import reject_csv_list
 from utils.priority_validator import priority_error
+from repository.price.get_ho_settings_data import get_ho_settings_data
 
 
 def check_discount_csv_items(records, response_message):
     invalid_item_data = []
     valid_item_data = []
+    settings_data = get_ho_settings_data()[0]
 
     message = (response_message or {}).get("message") or {}
 
@@ -67,6 +69,30 @@ def check_discount_csv_items(records, response_message):
         # both are 'YYYY-MM-DD HH:MM:SS', so string comparison is chronological
         if data["starting_date"] > data["ending_date"]:
             invalid_item_data = reject_csv_list(invalid_item_data, "Starting Date cannot be after Ending Date", raw)
+            continue
+
+        if data["currency"] != settings_data[0]['default_currency']:
+            invalid_item_data = reject_csv_list(invalid_item_data, "Invalid currency is entered", raw)
+            continue
+
+        if int(data["sales_organization_code"]) != settings_data[0]['sales_organization_code']:
+            invalid_item_data = reject_csv_list(invalid_item_data, "Sales organization code is wrong", raw)
+            continue
+
+        condition_type = (data.get("condition_type") or "").strip()
+        if not condition_type:
+            invalid_item_data = reject_csv_list(
+                invalid_item_data,
+                "Condition type is missing (expected 'ZEN2')",
+                raw
+            )
+            continue
+        if condition_type != "ZEN2":
+            invalid_item_data = reject_csv_list(
+                invalid_item_data,
+                f"Condition type '{condition_type}' is invalid (expected 'ZEN2')",
+                raw
+            )
             continue
 
         # ---- priority / key fields ----

@@ -2,12 +2,14 @@ import os
 import time
 from services.discount.store_discount_upload import replication_main
 from utils.log_error import logger
+from repository.price.is_central_check import is_central_check
 
-IS_CENTRAL = os.getenv("IS_CENTRAL")
+
 
 
 def run_discount_replication_scheduler(app, interval=60):
-    if IS_CENTRAL == "1":
+    is_central = is_central_check()['IS_CENTRAL']
+    if is_central == 1:
         logger.info("Central app, replication scheduler not started")
         return
 

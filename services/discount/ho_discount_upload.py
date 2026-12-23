@@ -6,11 +6,12 @@ from repository.discount.ho_create_discount import ho_create_discount
 from data.csv_upload.discount_csv_check import check_discount_csv_items
 from concurrent.futures import ThreadPoolExecutor
 from configration.integration_ip import SITES
+from repository.price.is_central_check import is_central_check
 
 from utils.log_error import logger
 
 
-IS_CENTRAL = os.getenv("IS_CENTRAL")
+IS_CENTRAL = is_central_check()['IS_CENTRAL']
 VALIDATION_API = os.getenv("VALIDATION_API")
 
 
@@ -41,7 +42,7 @@ def call_apis(api_name):
 
 def ho_discount_upload():
 
-    if IS_CENTRAL == '1':
+    if IS_CENTRAL == 1:
         file = request.files.get("file")
 
         if not file:

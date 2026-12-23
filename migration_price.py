@@ -2,37 +2,42 @@ import os
 from dotenv import load_dotenv
 from repository.mysql_connection import get_db_connection
 from repository.query import create_pricing_database_query, create_table_query, create_version_table_query
-
-
+ 
+ 
 from repository.tables import (
-    PRICING_TABLE, 
-    PRICE_LOCATION, 
-    PRICING_DISTRIBUTION_CHANNEL, 
+    PRICING_TABLE,
+    PRICE_LOCATION,
+    PRICING_DISTRIBUTION_CHANNEL,
     PRICING_PRIORITY,
-    PRICING_CURRENCY, 
-    PRICING_TRANSPORTATION_ZONE, 
+    PRICING_CURRENCY,
+    PRICING_TRANSPORTATION_ZONE,
     PRICING_UOM,
     PRICING_VERSION,
     LOG_MESSAGE,
     PRICING_SETTING,
     PRICING_SETTING_SITE,
-    REPLICATION_VERSION
+    REPLICATION_VERSION,
+    EXPIRED_LOG_MESSAGE,
+    EXPIRED_PRICING_TABLE
     )
+    
 from repository.fields import (
-    Pricing_Table, 
-    Pricing_Location, 
-    Pricing_Distribution_Channel, 
-    Pricing_Priority, 
-    Pricing_Currency, 
-    Pricing_Transportation_Zone, 
+    Pricing_Table,
+    Pricing_Location,
+    Pricing_Distribution_Channel,
+    Pricing_Priority,
+    Pricing_Currency,
+    Pricing_Transportation_Zone,
     Pricing_UOM,
     Pricing_Version,
     log_message,
     Pricing_Setting,
     Pricing_Setting_Site,
-    replication_version
+    replication_version,
+    expired_log_message,
+    Expired_Pricing_Table
     )
-
+ 
 from utils.log_error import logger
  
 load_dotenv()
@@ -53,8 +58,8 @@ def create_database():
     finally:
         if con:
             con.close()
-
-
+ 
+ 
 def create_pricing_table():
     con = None
     try:
@@ -70,8 +75,8 @@ def create_pricing_table():
     finally:
         if con:
             con.close()
-
-
+ 
+ 
 def create_pricing_location():
     con = None
     try:
@@ -86,8 +91,8 @@ def create_pricing_location():
     finally:
         if con:
             con.close()
-
-
+ 
+ 
 def create_pricing_distribution_channel():
     con = None
     try:
@@ -102,8 +107,8 @@ def create_pricing_distribution_channel():
     finally:
         if con:
             con.close()
-
-
+ 
+ 
 def create_pricing_priority():
     con = None
     try:
@@ -118,8 +123,8 @@ def create_pricing_priority():
     finally:
         if con:
             con.close()
-
-
+ 
+ 
 def create_pricing_currency():
     con = None
     try:
@@ -134,8 +139,8 @@ def create_pricing_currency():
     finally:
         if con:
             con.close()
-
-
+ 
+ 
 def create_pricing_transportation_zone():
     con = None
     try:
@@ -150,8 +155,8 @@ def create_pricing_transportation_zone():
     finally:
         if con:
             con.close()
-
-
+ 
+ 
 def create_pricing_uom():
     con = None
     try:
@@ -166,8 +171,8 @@ def create_pricing_uom():
     finally:
         if con:
             con.close()
-
-
+ 
+ 
 def create_pricing_version():
     con = None
     try:
@@ -182,7 +187,7 @@ def create_pricing_version():
     finally:
         if con:
             con.close()
-
+ 
 def create_log_message():
     con = None
     try:
@@ -197,7 +202,7 @@ def create_log_message():
     finally:
         if con:
             con.close()
-
+ 
 def create_replication_version():
     con = None
     try:
@@ -212,8 +217,8 @@ def create_replication_version():
     finally:
         if con:
             con.close()
-
-
+ 
+ 
 def create_pricing_setting_tables():
     con = None
     try:
@@ -229,8 +234,38 @@ def create_pricing_setting_tables():
     finally:
         if con:
             con.close()
-
-
+ 
+def create_expired_log_message():
+    con = None
+    try:
+        con = get_db_connection(DB_NAME)
+        with con.cursor() as cursor:
+            cursor.execute(create_table_query(EXPIRED_LOG_MESSAGE,expired_log_message))
+        con.commit()
+        logger.info("Table '%s' successfully created",EXPIRED_LOG_MESSAGE)
+    except Exception:
+        logger.exception("Failed to create table '%s'",EXPIRED_LOG_MESSAGE)
+        raise
+    finally:
+        if con:
+            con.close()
+ 
+def create_expired_pricing_table():
+    con = None
+    try:
+        con = get_db_connection(DB_NAME)
+        with con.cursor() as cursor:
+            cursor.execute(create_table_query(EXPIRED_PRICING_TABLE,Expired_Pricing_Table))
+        con.commit()
+        logger.info("Table '%s' successfully created",EXPIRED_PRICING_TABLE)
+    except Exception:
+        logger.exception("Failed to create table '%s'",EXPIRED_PRICING_TABLE)
+        raise
+    finally:
+        if con:
+            con.close()
+ 
+ 
 if __name__ == "__main__":
     create_database()
     create_pricing_table()
@@ -244,3 +279,5 @@ if __name__ == "__main__":
     create_log_message()
     create_pricing_setting_tables()
     create_replication_version()
+    create_expired_log_message()
+    create_expired_pricing_table()
