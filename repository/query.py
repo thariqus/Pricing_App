@@ -2865,10 +2865,12 @@ def select_customer_article_ho_report(filters):
 
 def select_stock_variation_report(filters):
     """
-    SAP closing qty vs daywise stock qty, for a given posting date.
+    SAP closing qty vs daywise stock qty, up to a given report date.
+    Returns every unresolved difference: days since the item/plant last matched
+    (all days with a difference if it never matched), up to posting_date.
 
     filters:
-        posting_date : 'YYYY-MM-DD'  (required) - applied to sap.postingdate
+        posting_date : 'YYYY-MM-DD'  (required) - report date, applied as sap.postingdate <= posting_date
         warehouses   : list[str]     (optional) - plant filter
         item_codes   : list[str]     (optional)
     """
@@ -2884,23 +2886,82 @@ def select_stock_variation_report(filters):
         params["item_codes"] = filters["item_codes"]
 
     sql_qry = f"""
+    WITH compare AS (
+        SELECT
+            sap.postingdate,
+            sap.plant,
+            sap.itemcode,
+            sap.itemname,
+            sap.uom,
+            sap.closeqty,
+            store.qty_after_transaction,
+            (sap.closeqty IS DISTINCT FROM store.qty_after_transaction) AS has_diff
+        FROM staging."tabReserved Bin__SAP" sap
+        JOIN staging."tbl_daywise_stock" store
+            ON store.item_code = sap.itemcode
+           AND sap.plant = store.site_code::text
+           AND store.posting_datetime::date = sap.postingdate
+        WHERE sap.postingdate <= %(posting_date)s::date
+        {conditions}
+    ),
+    last_clear AS (
+        SELECT
+            itemcode,
+            plant,
+            MAX(postingdate) AS cleared_on
+        FROM compare
+        WHERE has_diff = false
+        GROUP BY itemcode, plant
+    ) 2
     SELECT
-        postingdate,
-        sap.plant,
-        itemcode,
-        itemname,
-        uom,
-        closeqty,
-        store.qty_after_transaction
-    FROM staging."tabReserved Bin__SAP" sap
-    JOIN staging."tbl_daywise_stock" store
-        ON store.item_code = sap.itemcode
-    WHERE sap.closeqty != store.qty_after_transaction
-      AND sap.plant::text = store.site_code::text
-      AND sap.postingdate = %(posting_date)s
-      AND store.posting_datetime::date = %(posting_date)s
-    {conditions}
+        c.postingdate,
+        c.plant,
+        c.itemcode,
+        c.itemname,
+        c.uom,
+        c.closeqty,
+        c.qty_after_transaction
+    FROM compare c
+    LEFT JOIN last_clear lc
+        ON lc.itemcode = c.itemcode
+       AND lc.plant = c.plant
+    WHERE c.has_diff
+      AND (lc.cleared_on IS NULL OR c.postingdate > lc.cleared_on)
+    ORDER BY c.itemcode, c.plant, c.postingdate
     """
+    # sql_qry = f"""
+    #     SELECT
+    #     postingdate,
+    #     sap.plant,
+    #     itemcode,
+    #     itemname,
+    #     uom,
+    #     closeqty,
+    #     store.qty_after_transaction
+    # FROM staging."tabReserved Bin__SAP" sap
+    # JOIN staging."tbl_daywise_stock" store
+    #     ON store.item_code = sap.itemcode
+    # WHERE sap.postingdate = %(posting_date)s
+    #   AND sap.plant = store.plant::text
+    #   AND store.posting_datetime::date = %(posting_date)s
+    #   AND (
+    #         sap.closeqty != store.qty_after_transaction
+    #      OR EXISTS (
+    #             SELECT 1
+    #             FROM staging."tabReserved Bin__SAP" prev_sap
+    #             JOIN staging."tbl_daywise_stock" prev_store
+    #                 ON prev_store.item_code = prev_sap.itemcode
+    #                AND prev_store.site_code::text = prev_sap.plant
+    #                AND prev_store.posting_datetime::date = prev_sap.postingdate
+    #             WHERE prev_sap.itemcode = sap.itemcode
+    #               AND prev_sap.plant = sap.plant
+    #               AND prev_sap.postingdate < %(posting_date)s
+    #               AND prev_sap.closeqty != prev_store.qty_after_transaction
+    #         )
+    #   )
+    # {conditions}
+    #     """
+    
 
     return sql_qry, params
 
