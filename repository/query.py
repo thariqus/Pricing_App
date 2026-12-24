@@ -2912,7 +2912,7 @@ def select_stock_variation_report(filters):
         FROM compare
         WHERE has_diff = false
         GROUP BY itemcode, plant
-    ) 2
+    )
     SELECT
         c.postingdate,
         c.plant,
