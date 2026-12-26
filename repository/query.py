@@ -3009,13 +3009,14 @@ def select_customer_article_ho_report(filters):
 
 def select_stock_variation_report(filters):
     """
-    SAP closing qty vs daywise stock qty, up to a given report date.
-    Each SAP row is compared with the latest store snapshot on or before its
-    posting date. Returns every unresolved difference: rows after the item/plant
-    last matched (all rows with a difference if it never matched), up to posting_date.
+    SAP closing qty vs daywise store qty, as of a requested date.
+
+    For each item and plant, takes the latest SAP row and the latest store row
+    with posting date <= posting_date, and returns the pair when closeqty and
+    qty_after_transaction differ. The returned posting_date is the requested date.
 
     filters:
-        posting_date : 'YYYY-MM-DD'  (required) - report date, applied as sap.postingdate <= posting_date
+        posting_date : 'YYYY-MM-DD'  (required)
         warehouses   : list[str]     (optional) - plant filter
         item_codes   : list[str]     (optional)
     """
@@ -3031,53 +3032,41 @@ def select_stock_variation_report(filters):
         params["item_codes"] = filters["item_codes"]
 
     sql_qry = f"""
-    WITH compare AS (
-        SELECT
-            sap.postingdate,
-            TRIM(sap.plant)    AS plant,
+    WITH sap_latest AS (
+        SELECT DISTINCT ON (TRIM(sap.itemcode), TRIM(sap.plant))
             TRIM(sap.itemcode) AS itemcode,
+            TRIM(sap.plant)    AS plant,
             sap.itemname,
             sap.uom,
-            sap.closeqty,
-            st.qty_after_transaction,
-            (sap.closeqty IS DISTINCT FROM st.qty_after_transaction) AS has_diff
+            sap.closeqty
         FROM staging."tabReserved Bin__SAP" sap
-        LEFT JOIN LATERAL (
-            SELECT store.qty_after_transaction
-            FROM staging."tbl_daywise_stock" store
-            WHERE TRIM(store.item_code) = TRIM(sap.itemcode)
-              AND store.site_code::text = TRIM(sap.plant)
-              AND store.posting_datetime::date <= sap.postingdate
-            ORDER BY store.posting_datetime DESC
-            LIMIT 1
-        ) st ON true
         WHERE sap.postingdate <= %(posting_date)s::date
         {conditions}
+        ORDER BY TRIM(sap.itemcode), TRIM(sap.plant), sap.postingdate DESC
     ),
-    last_clear AS (
-        SELECT
-            itemcode,
-            plant,
-            MAX(postingdate) AS cleared_on
-        FROM compare
-        WHERE has_diff = false
-        GROUP BY itemcode, plant
+    store_latest AS (
+        SELECT DISTINCT ON (TRIM(store.item_code), store.site_code::text)
+            TRIM(store.item_code)   AS itemcode,
+            store.site_code::text   AS plant,
+            store.qty_after_transaction
+        FROM staging."tbl_daywise_stock" store
+        WHERE store.posting_datetime::date <= %(posting_date)s::date
+        ORDER BY TRIM(store.item_code), store.site_code::text, store.posting_datetime DESC
     )
     SELECT
-        c.postingdate,
-        c.plant,
-        c.itemcode,
-        c.itemname,
-        c.uom,
-        c.closeqty,
-        c.qty_after_transaction
-    FROM compare c
-    LEFT JOIN last_clear lc
-        ON lc.itemcode = c.itemcode
-       AND lc.plant = c.plant
-    WHERE c.has_diff
-      AND (lc.cleared_on IS NULL OR c.postingdate > lc.cleared_on)
-    ORDER BY c.itemcode, c.plant, c.postingdate
+        %(posting_date)s::date AS posting_date,
+        s.plant,
+        s.itemcode,
+        s.itemname,
+        s.uom,
+        s.closeqty,
+        st.qty_after_transaction
+    FROM sap_latest s
+    LEFT JOIN store_latest st
+        ON st.itemcode = s.itemcode
+       AND st.plant    = s.plant
+    WHERE s.closeqty IS DISTINCT FROM st.qty_after_transaction
+    ORDER BY s.plant, s.itemcode
     """
 
     return sql_qry, params
