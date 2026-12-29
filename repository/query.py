@@ -1,4 +1,4 @@
-from repository.tables import LOG_MESSAGE
+from repository.tables import LOG_MESSAGE,REPORT_MAIL_RECEIVERS
 from data.structure.combination_rule import FIELD_MAP
 
 
@@ -2901,22 +2901,23 @@ def select_stock_variation_report(filters):
         ORDER BY TRIM(sap.itemcode), TRIM(sap.plant), sap.postingdate DESC
     ),
     store_latest AS (
-        SELECT DISTINCT ON (TRIM(store.item_code), store.site_code::text)
+        SELECT DISTINCT ON (TRIM(store.item_code), store.plant::text)
             TRIM(store.item_code)   AS itemcode,
-            store.site_code::text   AS plant,
+            store.plant::text   AS plant,
             store.qty_after_transaction
         FROM staging."tbl_daywise_stock" store
         WHERE store.posting_datetime::date <= %(posting_date)s::date
-        ORDER BY TRIM(store.item_code), store.site_code::text, store.posting_datetime DESC
+        ORDER BY TRIM(store.item_code), store.plant::text, store.posting_datetime DESC
     )
     SELECT
-        %(posting_date)s::date AS posting_date,
+        
         s.plant,
         s.itemcode,
         s.itemname,
         s.uom,
         s.closeqty,
-        st.qty_after_transaction
+        st.qty_after_transaction,
+        s.closeqty - st.qty_after_transaction AS difference
     FROM sap_latest s
     LEFT JOIN store_latest st
         ON st.itemcode = s.itemcode
@@ -2927,6 +2928,10 @@ def select_stock_variation_report(filters):
 
     return sql_qry, params
 
+
+def select_report_mail_receivers():
+    """Mail ids of everyone who receives the report mails."""
+    return f"SELECT mail_id FROM {REPORT_MAIL_RECEIVERS} ORDER BY id"
 
 # ---------------------------------------------------------------------------
 # HO Dashboard (warehouse `staging` schema, read-only).

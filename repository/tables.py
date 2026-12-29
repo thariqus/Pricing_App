@@ -30,3 +30,5 @@ DISCOUNT_SETTING_SITE = "DISCOUNT_SETTING_SITE"
 
 #Warehouse
 ERP_COLLECTION_REPORT = "erp_collection_report"
+
+REPORT_MAIL_RECEIVERS = "report_mail_receivers"
