@@ -2901,13 +2901,13 @@ def select_stock_variation_report(filters):
         ORDER BY TRIM(sap.itemcode), TRIM(sap.plant), sap.postingdate DESC
     ),
     store_latest AS (
-        SELECT DISTINCT ON (TRIM(store.item_code), store.plant::text)
+        SELECT DISTINCT ON (TRIM(store.item_code), store.site_code::text)
             TRIM(store.item_code)   AS itemcode,
-            store.plant::text   AS plant,
+            store.site_code::text   AS plant,
             store.qty_after_transaction
         FROM staging."tbl_daywise_stock" store
         WHERE store.posting_datetime::date <= %(posting_date)s::date
-        ORDER BY TRIM(store.item_code), store.plant::text, store.posting_datetime DESC
+        ORDER BY TRIM(store.item_code), store.site_code::text, store.posting_datetime DESC
     )
     SELECT
         
